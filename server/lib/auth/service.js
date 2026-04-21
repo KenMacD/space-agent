@@ -604,7 +604,9 @@ export function createAuthService(options = {}) {
         : null;
     const userCryptoState = verifier ? readCurrentUserCryptoState(normalizedUsername) : null;
     const userCryptoProvisioningShare =
-      userCryptoState?.status === "missing" ? createUserCryptoServerShare() : "";
+      userCryptoState?.status === "missing" || userCryptoState?.status === "invalidated"
+        ? createUserCryptoServerShare()
+        : "";
 
     if (!normalizedUsername || !normalizedClientNonce || !verifier) {
       throw new Error("Invalid username or password.");
@@ -681,7 +683,7 @@ export function createAuthService(options = {}) {
       throw new Error("Invalid username or password.");
     }
 
-    if (challenge.userCryptoStatus === "missing") {
+    if (challenge.userCryptoStatus === "missing" || challenge.userCryptoStatus === "invalidated") {
       const provisioningRecord =
         userCryptoProvisioning &&
         typeof userCryptoProvisioning === "object" &&

@@ -485,7 +485,12 @@ async function initializeUserCryptoInternal(options = {}) {
     clearCachedSessionState(identity);
     clearLocalStorageSessionState();
     clearLoginBootstrapState(identity);
-    warnOnce("userCrypto is invalidated for this account. Encrypted values will load as empty.");
+    warnOnce("userCrypto is invalidated for this account. Signing out so login can re-provision it.");
+
+    if (options.logOutOnMissing !== false) {
+      redirectToLogoutOnMissing();
+    }
+
     return getUserCryptoStatus();
   }
 

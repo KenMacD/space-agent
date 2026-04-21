@@ -1799,7 +1799,11 @@
             challenge.userCrypto && typeof challenge.userCrypto === "object" ? challenge.userCrypto : {};
           let userCryptoProvisioning = null;
 
-          if (String(userCryptoChallenge.state || "").trim() === "missing") {
+          const needsUserCryptoProvisioning =
+            String(userCryptoChallenge.state || "").trim() === "missing" ||
+            String(userCryptoChallenge.state || "").trim() === "invalidated";
+
+          if (needsUserCryptoProvisioning) {
             if (!userCryptoChallenge.provisioningShare) {
               throw new Error("Login challenge did not provide user crypto provisioning state.");
             }
@@ -1837,7 +1841,7 @@
             throw new Error("Server signature check failed.");
           }
 
-          if (String(userCryptoChallenge.state || "").trim() === "missing") {
+          if (needsUserCryptoProvisioning) {
             await persistUserCryptoLoginBootstrap({
               passwordIterations: Number(challenge.iterations),
               passwordSalt: userCryptoModule.decodeBase64Url(challenge.salt),
@@ -1852,7 +1856,7 @@
             passwordIterations: Number(challenge.iterations),
             passwordSalt: userCryptoModule.decodeBase64Url(challenge.salt),
             passwordSecret:
-              String(userCryptoChallenge.state || "").trim() === "missing" ? saltedPassword : null,
+              needsUserCryptoProvisioning ? saltedPassword : null,
             sessionId: String(loginResult.sessionId || "").trim(),
             userCrypto: loginResult.userCrypto,
             username
@@ -1862,7 +1866,7 @@
             await persistLocalStorageUserCryptoSession(unlockedUserCryptoSession.cacheEntry);
           }
 
-          if (unlockedUserCryptoSession.state === "missing") {
+          if (unlockedUserCryptoSession.state === "missing" || unlockedUserCryptoSession.state === "invalidated") {
             throw new Error("Login completed without a usable user crypto record. Try again.");
           }
 

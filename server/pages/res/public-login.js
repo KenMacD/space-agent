@@ -350,7 +350,11 @@ export async function loginWithPassword({
     challenge.userCrypto && typeof challenge.userCrypto === "object" ? challenge.userCrypto : {};
   let userCryptoProvisioning = null;
 
-  if (String(userCryptoChallenge.state || "").trim() === "missing") {
+  const needsUserCryptoProvisioning =
+    String(userCryptoChallenge.state || "").trim() === "missing" ||
+    String(userCryptoChallenge.state || "").trim() === "invalidated";
+
+  if (needsUserCryptoProvisioning) {
     if (!userCryptoChallenge.provisioningShare) {
       throw new Error("Login challenge did not provide user crypto provisioning state.");
     }
@@ -402,7 +406,7 @@ export async function loginWithPassword({
     throw new Error("Login completed for the wrong user.");
   }
 
-  if (String(userCryptoChallenge.state || "").trim() === "missing") {
+  if (needsUserCryptoProvisioning) {
     await persistUserCryptoLoginBootstrap({
       passwordIterations: Number(challenge.iterations),
       passwordSalt: decodeBase64Url(challenge.salt),
@@ -417,7 +421,7 @@ export async function loginWithPassword({
     passwordIterations: Number(challenge.iterations),
     passwordSalt: decodeBase64Url(challenge.salt),
     passwordSecret:
-      String(userCryptoChallenge.state || "").trim() === "missing" ? saltedPassword : null,
+      needsUserCryptoProvisioning ? saltedPassword : null,
     sessionId: String(loginResult.sessionId || "").trim(),
     userCrypto: loginResult.userCrypto,
     username: normalizedUsername
@@ -430,7 +434,7 @@ export async function loginWithPassword({
     });
   }
 
-  if (unlockedUserCryptoSession.state === "missing") {
+  if (unlockedUserCryptoSession.state === "missing" || unlockedUserCryptoSession.state === "invalidated") {
     throw new Error("Login completed without a usable user crypto record. Try again.");
   }
 
